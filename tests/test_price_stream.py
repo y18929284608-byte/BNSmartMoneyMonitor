@@ -21,6 +21,35 @@ def test_apply_ticker_updates_accepts_all_market_ticker_array() -> None:
     assert prices["ETHUSDT"]["event_time_ms"] == 1710000001000
 
 
+def test_apply_ticker_updates_accepts_book_ticker_payload() -> None:
+    prices: dict[str, dict[str, object]] = {}
+
+    updated = apply_ticker_updates(
+        prices,
+        {"e": "bookTicker", "s": "BTCUSDT", "b": "68000.10", "a": "68000.12", "T": 1710000002000},
+    )
+
+    assert updated == 1
+    assert prices["BTCUSDT"]["last_price"] == 68000.11
+    assert prices["BTCUSDT"]["event_time_ms"] == 1710000002000
+
+
+def test_apply_ticker_updates_ignores_non_usdt_perpetual_book_tickers() -> None:
+    prices: dict[str, dict[str, object]] = {}
+
+    updated = apply_ticker_updates(
+        prices,
+        [
+            {"e": "bookTicker", "s": "ETHUSD_261225", "b": "2500.0", "a": "2500.1", "T": 1710000002000},
+            {"e": "bookTicker", "s": "BTCUSDT", "b": "68000.10", "a": "68000.12", "T": 1710000002001},
+        ],
+    )
+
+    assert updated == 1
+    assert "ETHUSD_261225" not in prices
+    assert prices["BTCUSDT"]["last_price"] == 68000.11
+
+
 def test_save_and_load_price_snapshot_roundtrip(tmp_path: Path) -> None:
     snapshot_path = tmp_path / "prices.json"
     save_price_snapshot(

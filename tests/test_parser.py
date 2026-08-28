@@ -58,8 +58,10 @@ def test_parse_overview_payload_maps_trader_fields() -> None:
         "data": {
             "longTradersQty": 13762.128,
             "longTradersAvgEntryPrice": 73966.58969907,
+            "longTraders": 245,
             "shortTradersQty": 35367.441,
             "shortTradersAvgEntryPrice": 83153.01504458,
+            "shortTraders": 148,
         }
     }
 
@@ -69,6 +71,8 @@ def test_parse_overview_payload_maps_trader_fields() -> None:
     assert parsed.long.position_qty == 13762.128
     assert parsed.long.position_usdt is None
     assert parsed.long.avg_entry_price == 73966.58969907
+    assert parsed.long.account_count == 245
     assert parsed.short.position_qty == 35367.441
     assert parsed.short.position_usdt is None
     assert parsed.short.avg_entry_price == 83153.01504458
+    assert parsed.short.account_count == 148

@@ -96,7 +96,7 @@ sudo journalctl -u smartmoney.service -f
 ## Notes
 
 - The service runs `smart_signal.scheduler`, so collection and dashboard stay in one long-running process.
-- The scheduler also starts the Binance Futures all-market ticker websocket stream by default and writes the latest snapshot to `data/futures_price_snapshot.json`.
+- The scheduler also starts the Binance Futures all-market bookTicker websocket stream by default and writes the latest snapshot to `data/futures_price_snapshot.json`.
 - `--no-align-to-interval` is intentional here: after a reboot or crash, the process comes back immediately and then scheduler handles the next 5-minute cadence.
 - Ensure `.tmp/` and `logs/` exist and that the service user can write to them.
 - For public repositories, keep only template service files under version control. Put machine-specific copies in `~/Library/LaunchAgents/` or another local-only path.

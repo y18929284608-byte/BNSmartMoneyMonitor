@@ -41,6 +41,7 @@ class SideSnapshot:
     position_qty: float | None = None
     position_usdt: float | None = None
     avg_entry_price: float | None = None
+    account_count: float | None = None
     source_path: str | None = None
 
 
@@ -59,6 +60,7 @@ class ParsedSignal:
                 "position_qty": side_snapshot.position_qty,
                 "position_usdt": side_snapshot.position_usdt,
                 "avg_entry_price": side_snapshot.avg_entry_price,
+                "account_count": side_snapshot.account_count,
                 "raw_json": raw_json,
             }
             for side_snapshot in (self.long, self.short)
@@ -125,6 +127,8 @@ def parse_overview_payload(payload: Any, *, current_price: Any | None = None, co
     short_qty_key = f"short{prefix}Qty"
     long_avg_key = f"long{prefix}AvgEntryPrice"
     short_avg_key = f"short{prefix}AvgEntryPrice"
+    long_count_key = f"long{prefix}"
+    short_count_key = f"short{prefix}"
 
     if long_qty_key not in data and short_qty_key not in data:
         return None
@@ -135,6 +139,7 @@ def parse_overview_payload(payload: Any, *, current_price: Any | None = None, co
             position_qty=normalize_number(data.get(long_qty_key)),
             position_usdt=build_position_usdt(data.get(long_qty_key), current_price),
             avg_entry_price=normalize_number(data.get(long_avg_key)),
+            account_count=normalize_number(data.get(long_count_key)),
             source_path=f"$.data.{long_qty_key}",
         ),
         short=SideSnapshot(
@@ -142,6 +147,7 @@ def parse_overview_payload(payload: Any, *, current_price: Any | None = None, co
             position_qty=normalize_number(data.get(short_qty_key)),
             position_usdt=build_position_usdt(data.get(short_qty_key), current_price),
             avg_entry_price=normalize_number(data.get(short_avg_key)),
+            account_count=normalize_number(data.get(short_count_key)),
             source_path=f"$.data.{short_qty_key}",
         ),
     )

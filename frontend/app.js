@@ -29,6 +29,13 @@ const latestColumns = [
   ["trader_short_qty", "Trader Short Qty"],
   ["whale_long_qty", "Whale Long Qty"],
   ["whale_short_qty", "Whale Short Qty"],
+  ["P_whale_position_long_short_ratio", "P Whale Pos L/S"],
+  ["A_whale_account_long_short_ratio", "A Whale Acct L/S"],
+  ["G_market_account_long_short_ratio", "G Market Acct L/S"],
+  ["C_whale_capital_concentration", "C Concentration"],
+  ["SMR_smart_money_ratio", "SMR"],
+  ["SMFlow_whale_net_qty_delta", "SMFlow Qty"],
+  ["SMFlow_whale_net_qty_flow_rate", "SMFlow Rate"],
   ["market_long_short_ratio", "Market L/S"],
   ["trader_long_qty_change_rate", "Trader Long d%"],
   ["whale_long_qty_change_rate", "Whale Long d%"],
@@ -103,7 +110,7 @@ function renderLatest(rows) {
       const td = document.createElement("td");
       if (key === "symbol" || key === "ts_utc") {
         td.textContent = key === "ts_utc" ? formatTimestamp(row[key]) : (row[key] ?? "-");
-      } else if (key.endsWith("_change_rate")) {
+      } else if (key.endsWith("_change_rate") || key.endsWith("_flow_rate")) {
         td.textContent = formatPercent(row[key]);
       } else {
         td.textContent = formatNumber(row[key]);
@@ -137,10 +144,14 @@ function renderHistory(rows, symbol) {
     fragment.querySelector(".trader-long-position").textContent = formatNumber(row.trader_long_qty);
     fragment.querySelector(".trader-short-position").textContent = formatNumber(row.trader_short_qty);
     fragment.querySelector(".trader-ratio").textContent = formatNumber(row.trader_long_short_ratio);
+    fragment.querySelector(".market-account-ratio").textContent = formatNumber(row.G_market_account_long_short_ratio);
     fragment.querySelector(".trader-change").textContent = formatPercent(row.trader_long_qty_change_rate);
     fragment.querySelector(".whale-long-position").textContent = formatNumber(row.whale_long_qty);
     fragment.querySelector(".whale-short-position").textContent = formatNumber(row.whale_short_qty);
     fragment.querySelector(".whale-ratio").textContent = formatNumber(row.whale_long_short_ratio);
+    fragment.querySelector(".whale-account-ratio").textContent = formatNumber(row.A_whale_account_long_short_ratio);
+    fragment.querySelector(".whale-concentration").textContent = formatNumber(row.C_whale_capital_concentration);
+    fragment.querySelector(".smart-money-flow").textContent = formatPercent(row.SMFlow_whale_net_qty_flow_rate);
     fragment.querySelector(".whale-change").textContent = formatPercent(row.whale_long_qty_change_rate);
     article.title = row.symbol;
     historyGrid.appendChild(fragment);

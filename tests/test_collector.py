@@ -29,6 +29,7 @@ def test_captures_to_rows_creates_null_rows_for_failed_parse() -> None:
             "position_qty": None,
             "position_usdt": None,
             "avg_entry_price": None,
+            "account_count": None,
             "raw_json": '{"error":"x"}',
         },
         {
@@ -39,6 +40,7 @@ def test_captures_to_rows_creates_null_rows_for_failed_parse() -> None:
             "position_qty": None,
             "position_usdt": None,
             "avg_entry_price": None,
+            "account_count": None,
             "raw_json": '{"error":"x"}',
         },
     ]

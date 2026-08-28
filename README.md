@@ -23,7 +23,7 @@ Current storage table:
 - `scheduler`: long-running 5-minute orchestrator
 - `web`: local dashboard and JSON API
 - `query`: SQLite query CLI
-- `price_stream`: Binance Futures all-market ticker websocket snapshot writer
+- `price_stream`: Binance Futures all-market bookTicker websocket snapshot writer
 
 Notes:
 
@@ -106,7 +106,7 @@ This runs:
 
 - the 5-minute collector loop
 - the local dashboard
-- the Binance Futures ticker websocket stream
+- the Binance Futures bookTicker websocket stream
 
 ## Query Examples
 
@@ -134,8 +134,23 @@ PYTHONPATH=src python -m smart_signal.query snapshots --symbol BTCUSDT --limit 2
 - single-symbol history panels
 - qty time-series chart
 - WS latest price display
+- Smart Money indicators from collected payloads:
+  - `P`: whale position long/short ratio
+  - `A`: whale account long/short ratio
+  - `G`: market/trader account long/short ratio
+  - `C`: whale capital concentration (`P / A`)
+  - `SMR`: smart-money long/short holding ratio
+  - `SMFlow`: whale net-position movement between buckets
 - filtering and sorting
 - auto refresh
+
+Not yet collected:
+
+- market cap (`MC`)
+- open interest (`OI`, `OI_MC`, true `Delta OI`, `SM_OI` spread)
+- funding-rate metrics such as `F8`
+
+These require additional external data sources and should be added outside the Smart Signal collector.
 
 ## Service Deployment
 
@@ -177,7 +192,7 @@ Implemented and verified locally:
 - full-market collection using a static `USDT` perpetual symbol list
 - SQLite persistence
 - dashboard and JSON API
-- websocket market-price snapshot service
+- websocket market-price snapshot service using Binance Futures bookTicker
 - long-running scheduler
 
 ## License

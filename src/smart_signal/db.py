@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS smart_signal_snapshot (
     position_qty REAL,
     position_usdt REAL,
     avg_entry_price REAL,
+    account_count REAL,
     raw_json TEXT,
     PRIMARY KEY (ts_utc, symbol, cohort, side)
 );
@@ -45,12 +46,14 @@ INSERT INTO smart_signal_snapshot (
     position_qty,
     position_usdt,
     avg_entry_price,
+    account_count,
     raw_json
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(ts_utc, symbol, cohort, side) DO UPDATE SET
     position_qty = excluded.position_qty,
     position_usdt = excluded.position_usdt,
     avg_entry_price = excluded.avg_entry_price,
+    account_count = excluded.account_count,
     raw_json = excluded.raw_json;
 """
 
@@ -78,6 +81,7 @@ class SnapshotRecord:
     position_qty: float | None
     position_usdt: float | None
     avg_entry_price: float | None
+    account_count: float | None
     raw_json: str | None
 
     @classmethod
@@ -91,10 +95,11 @@ class SnapshotRecord:
             position_qty=payload.get("position_qty"),
             position_usdt=payload.get("position_usdt"),
             avg_entry_price=payload.get("avg_entry_price"),
+            account_count=payload.get("account_count"),
             raw_json=payload.get("raw_json"),
         )
 
-    def as_sql_params(self) -> tuple[str, str, str, str, float | None, float | None, float | None, str | None]:
+    def as_sql_params(self) -> tuple[str, str, str, str, float | None, float | None, float | None, float | None, str | None]:
         return (
             self.ts_utc,
             self.symbol,
@@ -103,6 +108,7 @@ class SnapshotRecord:
             self.position_qty,
             self.position_usdt,
             self.avg_entry_price,
+            self.account_count,
             self.raw_json,
         )
 
@@ -171,6 +177,7 @@ def init_db(db_path: str | Path = DEFAULT_DB_PATH) -> None:
     with connect(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
         _ensure_column(conn, "smart_signal_snapshot", "position_qty", "REAL")
+        _ensure_column(conn, "smart_signal_snapshot", "account_count", "REAL")
 
 
 def coerce_raw_json(raw_payload: str | dict | list | None) -> str | None:
@@ -202,6 +209,7 @@ def save_snapshots(
                 position_qty=snapshot.position_qty,
                 position_usdt=snapshot.position_usdt,
                 avg_entry_price=snapshot.avg_entry_price,
+                account_count=snapshot.account_count,
                 raw_json=coerce_raw_json(snapshot.raw_json),
             )
         )
@@ -299,7 +307,7 @@ def fetch_snapshots(
         params.append(side.lower())
 
     query = """
-    SELECT ts_utc, symbol, cohort, side, position_qty, position_usdt, avg_entry_price, raw_json
+    SELECT ts_utc, symbol, cohort, side, position_qty, position_usdt, avg_entry_price, account_count, raw_json
     FROM smart_signal_snapshot
     """
     if where_clauses:
@@ -377,6 +385,10 @@ def fetch_pivot_by_ts(
         MAX(CASE WHEN cohort = 'trader' AND side = 'short' THEN position_qty END) AS trader_short_qty,
         MAX(CASE WHEN cohort = 'whale' AND side = 'long' THEN position_qty END) AS whale_long_qty,
         MAX(CASE WHEN cohort = 'whale' AND side = 'short' THEN position_qty END) AS whale_short_qty,
+        MAX(CASE WHEN cohort = 'trader' AND side = 'long' THEN account_count END) AS trader_long_accounts,
+        MAX(CASE WHEN cohort = 'trader' AND side = 'short' THEN account_count END) AS trader_short_accounts,
+        MAX(CASE WHEN cohort = 'whale' AND side = 'long' THEN account_count END) AS whale_long_accounts,
+        MAX(CASE WHEN cohort = 'whale' AND side = 'short' THEN account_count END) AS whale_short_accounts,
         MAX(CASE WHEN cohort = 'trader' AND side = 'long' THEN avg_entry_price END) AS trader_long_avg_entry_price,
         MAX(CASE WHEN cohort = 'trader' AND side = 'short' THEN avg_entry_price END) AS trader_short_avg_entry_price,
         MAX(CASE WHEN cohort = 'whale' AND side = 'long' THEN avg_entry_price END) AS whale_long_avg_entry_price,
@@ -407,6 +419,10 @@ def fetch_symbol_timeseries(
         MAX(CASE WHEN cohort = 'trader' AND side = 'short' THEN position_qty END) AS trader_short_qty,
         MAX(CASE WHEN cohort = 'whale' AND side = 'long' THEN position_qty END) AS whale_long_qty,
         MAX(CASE WHEN cohort = 'whale' AND side = 'short' THEN position_qty END) AS whale_short_qty,
+        MAX(CASE WHEN cohort = 'trader' AND side = 'long' THEN account_count END) AS trader_long_accounts,
+        MAX(CASE WHEN cohort = 'trader' AND side = 'short' THEN account_count END) AS trader_short_accounts,
+        MAX(CASE WHEN cohort = 'whale' AND side = 'long' THEN account_count END) AS whale_long_accounts,
+        MAX(CASE WHEN cohort = 'whale' AND side = 'short' THEN account_count END) AS whale_short_accounts,
         MAX(CASE WHEN cohort = 'trader' AND side = 'long' THEN avg_entry_price END) AS trader_long_avg_entry_price,
         MAX(CASE WHEN cohort = 'trader' AND side = 'short' THEN avg_entry_price END) AS trader_short_avg_entry_price,
         MAX(CASE WHEN cohort = 'whale' AND side = 'long' THEN avg_entry_price END) AS whale_long_avg_entry_price,
@@ -437,16 +453,29 @@ def enrich_pivot_row(row: dict[str, Any], previous_row: dict[str, Any] | None = 
     trader_short = row.get("trader_short_qty")
     whale_long = row.get("whale_long_qty")
     whale_short = row.get("whale_short_qty")
+    whale_long_accounts = row.get("whale_long_accounts")
+    whale_short_accounts = row.get("whale_short_accounts")
+    trader_long_accounts = row.get("trader_long_accounts")
+    trader_short_accounts = row.get("trader_short_accounts")
+    whale_net_qty = (whale_long or 0.0) - (whale_short or 0.0)
 
     enriched = dict(row)
     enriched["trader_long_short_ratio"] = _safe_divide(trader_long, trader_short)
     enriched["whale_long_short_ratio"] = _safe_divide(whale_long, whale_short)
+    enriched["P_whale_position_long_short_ratio"] = enriched["whale_long_short_ratio"]
+    enriched["A_whale_account_long_short_ratio"] = _safe_divide(whale_long_accounts, whale_short_accounts)
+    enriched["G_market_account_long_short_ratio"] = _safe_divide(trader_long_accounts, trader_short_accounts)
+    enriched["C_whale_capital_concentration"] = _safe_divide(
+        enriched["P_whale_position_long_short_ratio"],
+        enriched["A_whale_account_long_short_ratio"],
+    )
+    enriched["SMR_smart_money_ratio"] = enriched["whale_long_short_ratio"]
     enriched["market_long_short_ratio"] = _safe_divide(
         (trader_long or 0.0) + (whale_long or 0.0),
         (trader_short or 0.0) + (whale_short or 0.0),
     )
     enriched["trader_net_qty"] = (trader_long or 0.0) - (trader_short or 0.0)
-    enriched["whale_net_qty"] = (whale_long or 0.0) - (whale_short or 0.0)
+    enriched["whale_net_qty"] = whale_net_qty
 
     for key in (
         "trader_long_qty",
@@ -456,6 +485,15 @@ def enrich_pivot_row(row: dict[str, Any], previous_row: dict[str, Any] | None = 
     ):
         previous_value = previous_row.get(key) if previous_row else None
         enriched[f"{key}_change_rate"] = _change_rate(row.get(key), previous_value)
+
+    previous_whale_net_qty = None
+    if previous_row:
+        previous_whale_net_qty = (previous_row.get("whale_long_qty") or 0.0) - (previous_row.get("whale_short_qty") or 0.0)
+    enriched["SMFlow_whale_net_qty_delta"] = _delta(whale_net_qty, previous_whale_net_qty)
+    enriched["SMFlow_whale_net_qty_flow_rate"] = _safe_divide(
+        enriched["SMFlow_whale_net_qty_delta"],
+        _average_total_position(row, previous_row),
+    )
 
     return enriched
 
@@ -476,3 +514,31 @@ def _change_rate(current: float | None, previous: float | None) -> float | None:
     if current is None or previous in (None, 0):
         return None
     return (current - previous) / previous
+
+
+def _delta(current: float | None, previous: float | None) -> float | None:
+    if current is None or previous is None:
+        return None
+    return current - previous
+
+
+def _average_total_position(row: dict[str, Any], previous_row: dict[str, Any] | None) -> float | None:
+    current_total = _total_position(row)
+    previous_total = _total_position(previous_row) if previous_row else None
+    if current_total is None and previous_total is None:
+        return None
+    if current_total is None:
+        return previous_total
+    if previous_total is None:
+        return current_total
+    return (current_total + previous_total) / 2
+
+
+def _total_position(row: dict[str, Any] | None) -> float | None:
+    if row is None:
+        return None
+    values = [row.get(key) for key in ("whale_long_qty", "whale_short_qty")]
+    numeric_values = [value for value in values if value is not None]
+    if not numeric_values:
+        return None
+    return sum(numeric_values)

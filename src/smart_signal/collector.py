@@ -98,6 +98,7 @@ def captures_to_rows(ts_utc: str, capture: CapturedPayload, symbol: str) -> list
                 "position_qty": None,
                 "position_usdt": None,
                 "avg_entry_price": None,
+                "account_count": None,
                 "raw_json": capture.raw_json,
             }
             for side in ("long", "short")

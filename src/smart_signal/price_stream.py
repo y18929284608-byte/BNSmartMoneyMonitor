@@ -1,4 +1,4 @@
-"""Binance Futures ticker websocket stream."""
+"""Binance Futures bookTicker websocket stream."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from smart_signal.parser import normalize_number
 LOGGER = logging.getLogger(__name__)
 
 DEFAULT_PRICE_SNAPSHOT_PATH = Path("data") / "futures_price_snapshot.json"
-DEFAULT_WS_URL = "wss://fstream.binance.com/ws/!ticker@arr"
+DEFAULT_WS_URL = "wss://fstream.binance.com/public/ws/!bookTicker"
 DEFAULT_FLUSH_SECONDS = 2.0
 DEFAULT_RECONNECT_SECONDS = 23 * 60 * 60
 
@@ -85,6 +85,8 @@ def _extract_ticker_rows(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         return [item for item in payload if isinstance(item, dict)]
     if isinstance(payload, dict):
+        if isinstance(payload.get("s"), str):
+            return [payload]
         data = payload.get("data")
         if isinstance(data, list):
             return [item for item in data if isinstance(item, dict)]
@@ -95,15 +97,33 @@ def apply_ticker_updates(prices: dict[str, dict[str, Any]], payload: Any) -> int
     updated = 0
     for row in _extract_ticker_rows(payload):
         symbol = row.get("s")
-        last_price = normalize_number(row.get("c"))
+        if not _is_usdt_perpetual_symbol(symbol):
+            continue
+        last_price = _extract_last_price(row)
         if not isinstance(symbol, str) or last_price is None:
             continue
         prices[symbol.upper()] = {
             "last_price": last_price,
-            "event_time_ms": row.get("E"),
+            "event_time_ms": row.get("E") or row.get("T"),
         }
         updated += 1
     return updated
+
+
+def _is_usdt_perpetual_symbol(symbol: Any) -> bool:
+    return isinstance(symbol, str) and symbol.upper().endswith("USDT") and "_" not in symbol
+
+
+def _extract_last_price(row: dict[str, Any]) -> float | None:
+    last_price = normalize_number(row.get("c"))
+    if last_price is not None:
+        return last_price
+
+    bid_price = normalize_number(row.get("b"))
+    ask_price = normalize_number(row.get("a"))
+    if bid_price is not None and ask_price is not None:
+        return (bid_price + ask_price) / 2
+    return bid_price if bid_price is not None else ask_price
 
 
 async def run_price_stream(
@@ -170,7 +190,7 @@ async def run_price_stream(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run Binance Futures all-market ticker websocket stream.")
+    parser = argparse.ArgumentParser(description="Run Binance Futures all-market bookTicker websocket stream.")
     parser.add_argument("--snapshot-path", default=str(DEFAULT_PRICE_SNAPSHOT_PATH), help="JSON file path for the latest price snapshot.")
     parser.add_argument("--flush-seconds", type=float, default=DEFAULT_FLUSH_SECONDS, help="Write snapshot file at most once per this many seconds.")
     parser.add_argument("--log-level", default="INFO", help="Logging level.")
