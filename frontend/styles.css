@@ -96,6 +96,12 @@ body {
   font-size: 28px;
 }
 
+.meta-card small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .dashboard {
   display: grid;
   grid-template-columns: 1.1fr 2.9fr;

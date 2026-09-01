@@ -19,16 +19,22 @@ Current storage table:
 
 ## Current Architecture
 
-- `collector`: Playwright-based Smart Signal collector
-- `scheduler`: long-running 5-minute orchestrator
+- `collector`: Playwright-based Smart Signal collector with per-symbol incremental persistence and run auditing
+- `scheduler`: long-running orchestrator that executes each collector cycle in an isolated child process
+- `process_runner`: process-group timeout and cancellation cleanup
 - `web`: local dashboard and JSON API
 - `query`: SQLite query CLI
 - `price_stream`: Binance Futures all-market bookTicker websocket snapshot writer
+- `open_interest`: Binance Futures open-interest REST snapshot collector
 
 Notes:
 
 - Smart Money data itself is still collected from Binance page/internal endpoints.
+- A bounded pool of Binance-origin Playwright pages is initialized once per run and reused across symbols. One overview response is fetched per symbol and parsed into the Binance `trader` and `whale` groups.
+- Binance may return `success: true, data: null` for listed contracts without Smart Money coverage. These symbols are persisted as unavailable, audited as unsuccessful, and are not retried.
+- `ts_utc` is the run-start bucket; `collected_at_utc` records the actual per-symbol completion time.
 - Market price data is maintained through Binance Futures WebSocket, not repeated REST polling.
+- Futures open interest uses a provider boundary and is disabled by default because paid third-party feeds are not yet part of this experimental project and Binance `fapi` REST access may be region/rate-limit restricted. The experimental Binance provider can be enabled with `--open-interest-provider binance` after verifying connectivity.
 - Default full-market symbol resolution uses the committed static list in `config/binance_usdt_perpetual_symbols.txt`.
 
 ## Repository Layout
@@ -86,6 +92,18 @@ Log in manually in the browser window, then return to the terminal.
 TMPDIR=$PWD/.tmp PYTHONPATH=src python -m smart_signal.collector --headless
 ```
 
+Optional open-interest collection:
+
+```bash
+TMPDIR=$PWD/.tmp PYTHONPATH=src python -m smart_signal.collector --headless --with-open-interest
+```
+
+Equivalent provider form:
+
+```bash
+TMPDIR=$PWD/.tmp PYTHONPATH=src python -m smart_signal.collector --headless --open-interest-provider binance
+```
+
 ### 5. Run the local dashboard
 
 ```bash
@@ -100,6 +118,12 @@ Open:
 
 ```bash
 TMPDIR=$PWD/.tmp PYTHONPATH=src python -m smart_signal.scheduler
+```
+
+Enable open-interest collection in the scheduler only after `fapi.binance.com` is reachable:
+
+```bash
+TMPDIR=$PWD/.tmp PYTHONPATH=src python -m smart_signal.scheduler --open-interest-provider binance
 ```
 
 This runs:
@@ -131,26 +155,32 @@ PYTHONPATH=src python -m smart_signal.query snapshots --symbol BTCUSDT --limit 2
 ## Dashboard Features
 
 - latest full-market snapshot table
+- live collection-run progress and failed-symbol count
 - single-symbol history panels
 - qty time-series chart
 - WS latest price display
 - Smart Money indicators from collected payloads:
-  - `P`: whale position long/short ratio
-  - `A`: whale account long/short ratio
-  - `G`: market/trader account long/short ratio
-  - `C`: whale capital concentration (`P / A`)
-  - `SMR`: smart-money long/short holding ratio
-  - `SMFlow`: whale net-position movement between buckets
+  - `P`: Binance whale-group position quantity long/short ratio
+  - `A`: Binance whale-group account-count long/short ratio
+  - `G`: Binance trader-group account-count long/short ratio; not an all-market ratio
+  - `C`: whale-group relative average-position ratio (`P / A`); not capital concentration
+  - `SMR`: compatibility alias of `P`, not an independent factor
+  - `SMFlow`: whale-group net-position change between stored snapshots; not cash flow
+  - combined-group ratio: experimental trader-plus-whale quantity ratio; the groups may overlap
+- Binance Futures open-interest metrics:
+  - `OI`: contract open interest from Binance Futures
+  - `OI USDT`: OI multiplied by latest local WebSocket price when available
+  - `Delta OI`: OI change rate between stored buckets
 - filtering and sorting
 - auto refresh
 
 Not yet collected:
 
 - market cap (`MC`)
-- open interest (`OI`, `OI_MC`, true `Delta OI`, `SM_OI` spread)
+- market-cap-normalized open interest (`OI_MC`) and directional OI spread (`SM_OI` spread)
 - funding-rate metrics such as `F8`
 
-These require additional external data sources and should be added outside the Smart Signal collector.
+These require additional external data sources and should be added as open-interest/market-data providers outside the Smart Signal collector.
 
 ## Service Deployment
 
@@ -162,6 +192,7 @@ Template files are included for:
 See:
 
 - `docs/service.md`
+- `docs/deployment-plan.md` for long-running cloud collection, backup, monitoring, and research validation
 
 ## Tests
 
@@ -194,6 +225,16 @@ Implemented and verified locally:
 - dashboard and JSON API
 - websocket market-price snapshot service using Binance Futures bookTicker
 - long-running scheduler
+- auditable `collection_run` and per-symbol results
+- incremental persistence that retains completed symbols after a timeout
+- graceful process-group termination for Playwright collector timeouts
+
+The project remains an experimental observation and research system. Smart Signal
+cohort definitions are controlled by Binance, full-market cadence depends on the
+external page endpoint, and no profitable strategy has been validated.
+
+See `docs/metrics.md` for the exact semantic limits of every derived field and
+`AGENTS.md` for repository-wide coding-agent constraints.
 
 ## License
 

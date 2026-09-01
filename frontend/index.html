@@ -13,7 +13,7 @@
           <p class="eyebrow">Binance Futures Smart Money</p>
           <h1>聪明钱市场看板</h1>
           <p class="hero-text">
-            查看最新全市场仓位、按币种回溯 trader / whale 多空变化，并直接核对入库结果。
+            查看 Binance Smart Signal 分组仓位、按币种回溯多空变化，并直接核对入库结果。
           </p>
         </div>
         <div class="hero-meta">
@@ -24,6 +24,7 @@
           <div class="meta-card">
             <span class="meta-label">覆盖交易对</span>
             <strong id="symbol-count">-</strong>
+            <small id="collection-progress">采集状态 -</small>
           </div>
           <div class="meta-card">
             <span class="meta-label">WS 价格时间</span>
@@ -43,20 +44,20 @@
             <select id="sort-field">
               <option value="symbol">交易对</option>
               <option value="ws_last_price">WS 最新价</option>
-              <option value="trader_long_qty">全市场多头持仓</option>
-              <option value="trader_short_qty">全市场空头持仓</option>
-              <option value="whale_long_qty">大户多头持仓</option>
-              <option value="whale_short_qty">大户空头持仓</option>
-              <option value="P_whale_position_long_short_ratio">P 大户持仓多空比</option>
-              <option value="A_whale_account_long_short_ratio">A 大户账户多空比</option>
-              <option value="G_market_account_long_short_ratio">G 全市场账户多空比</option>
-              <option value="C_whale_capital_concentration">C 大户资金集中度</option>
-              <option value="SMR_smart_money_ratio">SMR 聪明钱多空比</option>
+              <option value="trader_long_qty">交易员组多头持仓</option>
+              <option value="trader_short_qty">交易员组空头持仓</option>
+              <option value="whale_long_qty">大户组多头持仓</option>
+              <option value="whale_short_qty">大户组空头持仓</option>
+              <option value="P_whale_position_long_short_ratio">P 大户组持仓比</option>
+              <option value="A_whale_account_long_short_ratio">A 大户组账户比</option>
+              <option value="G_trader_account_long_short_ratio">G 交易员组账户比</option>
+              <option value="C_whale_average_position_ratio">C 大户组平均仓位比</option>
+              <option value="SMR_smart_money_ratio">SMR（P 别名）</option>
               <option value="SMFlow_whale_net_qty_delta">SMFlow 净持仓变化</option>
               <option value="SMFlow_whale_net_qty_flow_rate">SMFlow 净流向率</option>
-              <option value="market_long_short_ratio">全市场持仓多空比</option>
-              <option value="trader_long_qty_change_rate">全市场多头变化率</option>
-              <option value="whale_long_qty_change_rate">大户多头变化率</option>
+              <option value="combined_group_long_short_ratio">两组合成持仓比</option>
+              <option value="trader_long_qty_change_rate">交易员组多头变化率</option>
+              <option value="whale_long_qty_change_rate">大户组多头变化率</option>
             </select>
           </div>
           <div class="field">
@@ -98,7 +99,7 @@
         <section class="panel table-panel">
           <div class="panel-header">
             <h2>最新快照透视</h2>
-            <p>按交易对聚合全市场/大户多空持仓、账户比、变化率与资金集中度。</p>
+            <p>按交易对聚合最新价格与 Binance Smart Signal 分组指标。</p>
           </div>
           <div class="table-wrap">
             <table id="latest-table">
@@ -114,10 +115,10 @@
             <p id="chart-title">点击表格行或输入交易对以加载持仓曲线。</p>
           </div>
           <div class="chart-legend">
-            <span class="legend-item trader-long">全市场多头</span>
-            <span class="legend-item trader-short">全市场空头</span>
-            <span class="legend-item whale-long">大户多头</span>
-            <span class="legend-item whale-short">大户空头</span>
+            <span class="legend-item trader-long">交易员组多头</span>
+            <span class="legend-item trader-short">交易员组空头</span>
+            <span class="legend-item whale-long">大户组多头</span>
+            <span class="legend-item whale-short">大户组空头</span>
           </div>
           <div class="chart-frame">
             <svg id="history-chart" viewBox="0 0 960 320" preserveAspectRatio="xMidYMid meet"></svg>
@@ -127,7 +128,7 @@
         <section class="panel history-panel wide-panel">
           <div class="panel-header">
             <h2>交易对历史</h2>
-            <p id="history-title">输入交易对后查看按时间桶聚合的全市场/大户多空持仓、账户比、变化率与资金集中度。</p>
+            <p id="history-title">输入交易对后查看 Binance 交易员组与大户组的多空持仓、账户比和变化率。</p>
           </div>
           <div class="history-grid" id="history-grid"></div>
         </section>
@@ -143,59 +144,73 @@
         <div class="history-card-body">
           <div class="history-row">
             <div class="metric">
-              <span>全市场多头</span>
+              <span>交易员组多头</span>
               <small>持仓</small>
               <strong class="trader-long-position"></strong>
             </div>
             <div class="metric">
-              <span>全市场空头</span>
+              <span>交易员组空头</span>
               <small>持仓</small>
               <strong class="trader-short-position"></strong>
             </div>
             <div class="metric">
-              <span>G 全市场账户比</span>
+              <span>G 交易员组账户比</span>
               <strong class="market-account-ratio"></strong>
             </div>
             <div class="metric">
-              <span>全市场多头变化</span>
+              <span>交易员组多头变化</span>
               <strong class="trader-change"></strong>
             </div>
           </div>
           <div class="history-row">
             <div class="metric">
-              <span>大户多头</span>
+              <span>大户组多头</span>
               <small>持仓</small>
               <strong class="whale-long-position"></strong>
             </div>
             <div class="metric">
-              <span>大户空头</span>
+              <span>大户组空头</span>
               <small>持仓</small>
               <strong class="whale-short-position"></strong>
             </div>
             <div class="metric">
-              <span>P 大户持仓比</span>
+              <span>P 大户组持仓比</span>
               <strong class="whale-ratio"></strong>
             </div>
             <div class="metric">
-              <span>A 大户账户比</span>
+              <span>A 大户组账户比</span>
               <strong class="whale-account-ratio"></strong>
             </div>
           </div>
           <div class="history-row">
             <div class="metric">
-              <span>全市场持仓比</span>
+              <span>交易员组持仓比</span>
               <strong class="trader-ratio"></strong>
             </div>
             <div class="metric">
-              <span>C 资金集中度</span>
+              <span>C 大户组平均仓位比</span>
               <strong class="whale-concentration"></strong>
             </div>
             <div class="metric">
-              <span>SMFlow 净流向</span>
+              <span>SMFlow 大户组净持仓变化率</span>
               <strong class="smart-money-flow"></strong>
             </div>
             <div class="metric">
-              <span>大户多头变化</span>
+              <span>Binance OI 原始量</span>
+              <strong class="open-interest"></strong>
+            </div>
+          </div>
+          <div class="history-row">
+            <div class="metric">
+              <span>Binance OI 名义价值估算</span>
+              <strong class="open-interest-usdt"></strong>
+            </div>
+            <div class="metric">
+              <span>相邻快照 OI 变化率</span>
+              <strong class="open-interest-change"></strong>
+            </div>
+            <div class="metric">
+              <span>大户组多头变化</span>
               <strong class="whale-change"></strong>
             </div>
           </div>
@@ -203,6 +218,6 @@
       </article>
     </template>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=20260901-collection-progress"></script>
   </body>
-  </html>
+</html>

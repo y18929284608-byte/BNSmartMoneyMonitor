@@ -11,7 +11,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from smart_signal.db import DEFAULT_DB_PATH, fetch_latest_pivot, fetch_latest_ts, fetch_snapshots, fetch_symbol_timeseries
+from smart_signal.db import (
+    DEFAULT_DB_PATH,
+    fetch_latest_collection_run,
+    fetch_latest_market_ts,
+    fetch_latest_pivot,
+    fetch_snapshots,
+    fetch_symbol_timeseries,
+)
 from smart_signal.logging_utils import DEFAULT_LOG_BACKUP_COUNT, DEFAULT_LOG_DIR, configure_logging, install_exception_logging
 from smart_signal.price_stream import DEFAULT_PRICE_SNAPSHOT_PATH, load_price_snapshot
 
@@ -32,7 +39,7 @@ def parse_positive_int(value: str | None, default: int, *, minimum: int = 1, max
 
 
 def make_meta_payload(db_path: Path, price_snapshot_path: Path = DEFAULT_PRICE_SNAPSHOT_PATH) -> dict[str, Any]:
-    latest_ts = fetch_latest_ts(db_path=db_path)
+    latest_ts = fetch_latest_market_ts(db_path=db_path)
     latest_rows = fetch_latest_pivot(db_path=db_path, limit=5000) if latest_ts else []
     price_snapshot = load_price_snapshot(price_snapshot_path)
     return {
@@ -40,6 +47,7 @@ def make_meta_payload(db_path: Path, price_snapshot_path: Path = DEFAULT_PRICE_S
         "symbol_count": len(latest_rows),
         "ws_price_as_of": price_snapshot.get("as_of"),
         "ws_price_symbol_count": price_snapshot.get("symbol_count", 0),
+        "latest_collection_run": fetch_latest_collection_run(db_path=db_path),
     }
 
 
@@ -122,7 +130,7 @@ def make_handler(db_path: Path, price_snapshot_path: Path = DEFAULT_PRICE_SNAPSH
                 rows = enrich_latest_rows_with_prices(rows, price_snapshot_path)
                 if sort_by in PRICE_SORT_FIELDS:
                     rows = sort_rows(rows, sort_by, sort_order)[:limit]
-                self._send_json({"rows": rows, "latest_ts": fetch_latest_ts(db_path=db_path)})
+                self._send_json({"rows": rows, "latest_ts": fetch_latest_market_ts(db_path=db_path)})
                 return
 
             if path == "/api/history":

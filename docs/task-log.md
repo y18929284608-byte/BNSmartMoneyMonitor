@@ -179,3 +179,40 @@
 - Added SQLite persistence for websocket market prices using a new `futures_price_snapshot` table.
 - Wired `collector.py` to save the current websocket price snapshot into the database at each 5-minute bucket before Smart Money collection proceeds.
 - Added tests for price snapshot row mapping, price upsert behavior, and scheduler-to-collector argument propagation.
+
+## 2026-09-01 Step 29
+
+- Added `collection_run` and `collection_symbol_result` audit tables.
+- Added per-symbol `collected_at_utc` and collection-run provenance.
+- Changed full-market collection from end-of-run batch persistence to incremental per-symbol persistence.
+- Verified a forced scheduler timeout retains completed symbol rows and marks the run cancelled.
+
+## 2026-09-01 Step 30
+
+- Added an async process-group runner and moved scheduler collector cycles into isolated child processes.
+- Added graceful SIGTERM cancellation plus stale-running-run recovery.
+- Verified timeout cleanup with real Playwright collection and no loss of completed symbol data.
+
+## 2026-09-01 Step 31
+
+- Reduced Smart Signal overview calls from two per symbol to one per symbol, parsing trader and whale groups from the same payload.
+- Added WAL mode, busy timeout, foreign-key checks, and query/provenance indexes.
+- Added canonical metric fields and semantically accurate dashboard labels while preserving legacy API aliases.
+- Changed derived metrics to return null when required sides or groups are missing instead of silently treating missing values as zero.
+- Added `docs/metrics.md` and repository-wide `AGENTS.md` constraints.
+
+## 2026-09-01 Step 32
+
+- Replaced per-symbol full-page navigation with a bounded pool of reusable Binance-origin Playwright pages.
+- Preserved per-symbol retries, hard timeouts, incremental persistence, and collection-run auditing.
+- Added coverage for page reuse and bootstrap failures so worker initialization cannot leave the run waiting forever.
+- Verified a real 20-symbol pass with concurrency `3`: `20/20` successful, `80/80` parsed rows, and `4.04s` total runtime.
+
+## 2026-09-01 Step 33
+
+- Changed worker bootstrap from a full Smart Money frontend page to the lightweight Binance overview JSON endpoint.
+- Classified Binance `success: true, data: null` responses as unavailable and non-retryable while retaining null rows and per-symbol audit evidence.
+- Fixed scheduler shutdown during both active collection and interval sleep; active collector process groups are now cancelled and reaped instead of becoming PID-1 orphans.
+- Verified an active-run service restart: the old run was marked `cancelled`, the scheduler stopped cleanly, and no orphan collector or Playwright driver remained.
+- Verified a sustained production full-market pass: `541/541` audited, `495` successful, `46` upstream-null, `0` transport failures, `2164` rows, and `62.89s` total runtime.
+- Verified the dashboard API serves all `541` symbols from the new `2026-09-01T05:30:00Z` snapshot.

@@ -1,5 +1,6 @@
 const latestTsEl = document.getElementById("latest-ts");
 const symbolCountEl = document.getElementById("symbol-count");
+const collectionProgressEl = document.getElementById("collection-progress");
 const wsPriceAsOfEl = document.getElementById("ws-price-as-of");
 const symbolLastPriceEl = document.getElementById("symbol-last-price");
 const latestTableHead = document.querySelector("#latest-table thead");
@@ -22,30 +23,21 @@ const historyTemplate = document.getElementById("history-card-template");
 let autoRefreshTimer = null;
 
 const latestColumns = [
-  ["ts_utc", "时间桶"],
   ["symbol", "交易对"],
-  ["ws_last_price", "WS 最新价"],
-  ["trader_long_qty", "全市场多头持仓"],
-  ["trader_short_qty", "全市场空头持仓"],
-  ["whale_long_qty", "大户多头持仓"],
-  ["whale_short_qty", "大户空头持仓"],
-  ["P_whale_position_long_short_ratio", "P 大户持仓多空比"],
-  ["A_whale_account_long_short_ratio", "A 大户账户多空比"],
-  ["G_market_account_long_short_ratio", "G 全市场账户多空比"],
-  ["C_whale_capital_concentration", "C 大户资金集中度"],
-  ["SMR_smart_money_ratio", "SMR 聪明钱多空比"],
-  ["SMFlow_whale_net_qty_delta", "SMFlow 净持仓变化"],
-  ["SMFlow_whale_net_qty_flow_rate", "SMFlow 净流向率"],
-  ["market_long_short_ratio", "全市场持仓多空比"],
-  ["trader_long_qty_change_rate", "全市场多头变化率"],
-  ["whale_long_qty_change_rate", "大户多头变化率"],
+  ["ws_last_price", "最新价"],
+  ["P_whale_position_long_short_ratio", "P 大户组持仓比"],
+  ["A_whale_account_long_short_ratio", "A 大户组账户比"],
+  ["G_trader_account_long_short_ratio", "G 交易员组账户比"],
+  ["C_whale_average_position_ratio", "C 大户组平均仓位比"],
+  ["SMR_smart_money_ratio", "SMR（P 别名）"],
+  ["combined_group_long_short_ratio", "两组合成持仓比"],
 ];
 
 const seriesConfig = [
-  ["trader_long_qty", "#0f766e", "全市场多头持仓"],
-  ["trader_short_qty", "#a61b46", "全市场空头持仓"],
-  ["whale_long_qty", "#d46b2c", "大户多头持仓"],
-  ["whale_short_qty", "#5b4abf", "大户空头持仓"],
+  ["trader_long_qty", "#0f766e", "交易员组多头持仓"],
+  ["trader_short_qty", "#a61b46", "交易员组空头持仓"],
+  ["whale_long_qty", "#d46b2c", "大户组多头持仓"],
+  ["whale_short_qty", "#5b4abf", "大户组空头持仓"],
 ];
 
 function formatNumber(value) {
@@ -57,7 +49,7 @@ function formatNumber(value) {
     return String(value);
   }
   return new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: num >= 1000 ? 2 : 8,
+    maximumSignificantDigits: 3,
   }).format(num);
 }
 
@@ -89,7 +81,10 @@ function formatPercent(value) {
   if (!Number.isFinite(num)) {
     return String(value);
   }
-  return `${num >= 0 ? "+" : ""}${(num * 100).toFixed(2)}%`;
+  const formatted = new Intl.NumberFormat("en-US", {
+    maximumSignificantDigits: 3,
+  }).format(num * 100);
+  return `${num >= 0 ? "+" : ""}${formatted}%`;
 }
 
 function renderLatest(rows) {
@@ -127,7 +122,7 @@ function renderLatest(rows) {
 
 function renderHistory(rows, symbol) {
   historyGrid.innerHTML = "";
-  historyTitle.textContent = symbol ? `${symbol} 历史聚合快照` : "输入交易对后查看按时间桶聚合的全市场/大户多空持仓、账户比、变化率与资金集中度。";
+  historyTitle.textContent = symbol ? `${symbol} 历史聚合快照` : "输入交易对后查看 Binance 交易员组与大户组的多空持仓、账户比和变化率。";
 
   if (!rows.length) {
     const empty = document.createElement("p");
@@ -140,18 +135,21 @@ function renderHistory(rows, symbol) {
     const fragment = historyTemplate.content.cloneNode(true);
     const article = fragment.querySelector(".history-card");
     fragment.querySelector(".timestamp").textContent = formatTimestamp(row.ts_utc);
-    fragment.querySelector(".ratio-chip").textContent = `全市场持仓多空比 ${formatNumber(row.market_long_short_ratio)}`;
+    fragment.querySelector(".ratio-chip").textContent = `两组合成持仓比 ${formatNumber(row.combined_group_long_short_ratio)}`;
     fragment.querySelector(".trader-long-position").textContent = formatNumber(row.trader_long_qty);
     fragment.querySelector(".trader-short-position").textContent = formatNumber(row.trader_short_qty);
     fragment.querySelector(".trader-ratio").textContent = formatNumber(row.trader_long_short_ratio);
-    fragment.querySelector(".market-account-ratio").textContent = formatNumber(row.G_market_account_long_short_ratio);
+    fragment.querySelector(".market-account-ratio").textContent = formatNumber(row.G_trader_account_long_short_ratio);
     fragment.querySelector(".trader-change").textContent = formatPercent(row.trader_long_qty_change_rate);
     fragment.querySelector(".whale-long-position").textContent = formatNumber(row.whale_long_qty);
     fragment.querySelector(".whale-short-position").textContent = formatNumber(row.whale_short_qty);
     fragment.querySelector(".whale-ratio").textContent = formatNumber(row.whale_long_short_ratio);
     fragment.querySelector(".whale-account-ratio").textContent = formatNumber(row.A_whale_account_long_short_ratio);
-    fragment.querySelector(".whale-concentration").textContent = formatNumber(row.C_whale_capital_concentration);
+    fragment.querySelector(".whale-concentration").textContent = formatNumber(row.C_whale_average_position_ratio);
     fragment.querySelector(".smart-money-flow").textContent = formatPercent(row.SMFlow_whale_net_qty_flow_rate);
+    fragment.querySelector(".open-interest").textContent = formatNumber(row.oi_open_interest);
+    fragment.querySelector(".open-interest-usdt").textContent = formatNumber(row.oi_usdt);
+    fragment.querySelector(".open-interest-change").textContent = formatPercent(row.oi_open_interest_change_rate);
     fragment.querySelector(".whale-change").textContent = formatPercent(row.whale_long_qty_change_rate);
     article.title = row.symbol;
     historyGrid.appendChild(fragment);
@@ -248,17 +246,28 @@ async function loadMeta() {
   latestTsEl.textContent = formatTimestamp(payload.latest_ts);
   symbolCountEl.textContent = payload.symbol_count ?? "-";
   wsPriceAsOfEl.textContent = formatTimestamp(payload.ws_price_as_of);
+  const run = payload.latest_collection_run;
+  if (!run) {
+    collectionProgressEl.textContent = "采集状态 -";
+    return;
+  }
+  const statusLabels = {
+    running: "采集中",
+    completed: "已完成",
+    partial: "部分完成",
+    cancelled: "已取消",
+    interrupted: "已中断",
+    failed: "失败",
+  };
+  const status = statusLabels[run.status] ?? run.status;
+  collectionProgressEl.textContent = `${status} ${run.completed_symbol_count}/${run.target_symbol_count} · 失败 ${run.failed_symbol_count}`;
 }
 
 function buildLatestParams() {
   const params = new URLSearchParams();
-  const symbol = symbolInput.value.trim().toUpperCase();
   const limit = limitInput.value.trim();
   const minPosition = minPositionInput.value.trim();
 
-  if (symbol) {
-    params.set("symbol", symbol);
-  }
   if (limit) {
     params.set("limit", limit);
   }

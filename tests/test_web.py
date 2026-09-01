@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from smart_signal.db import fetch_latest_pivot, init_db, save_snapshots
+from smart_signal.db import create_collection_run, fetch_latest_pivot, init_db, save_snapshots
 from smart_signal.price_stream import save_price_snapshot
 from smart_signal.web import _parse_float, enrich_latest_rows_with_prices, make_meta_payload, make_price_payload, parse_positive_int, sort_rows
 
@@ -74,6 +74,27 @@ def test_make_meta_payload_reports_latest_ts_and_symbol_count(tmp_path: Path) ->
     assert payload["latest_ts"] == "2026-03-04T03:00:00Z"
     assert payload["symbol_count"] == 1
     assert payload["ws_price_symbol_count"] == 1
+    assert payload["latest_collection_run"] is None
+
+
+def test_make_meta_payload_reports_collection_progress(tmp_path: Path) -> None:
+    db_path = tmp_path / "smart_signal.sqlite3"
+    price_snapshot_path = tmp_path / "prices.json"
+    init_db(db_path)
+    create_collection_run(
+        run_id="run-1",
+        bucket_ts_utc="2026-03-04T03:00:00Z",
+        started_at_utc="2026-03-04T03:00:01Z",
+        target_symbol_count=541,
+        universe_source="test",
+        db_path=db_path,
+    )
+
+    payload = make_meta_payload(db_path, price_snapshot_path)
+
+    assert payload["latest_collection_run"]["run_id"] == "run-1"
+    assert payload["latest_collection_run"]["status"] == "running"
+    assert payload["latest_collection_run"]["target_symbol_count"] == 541
 
 
 def test_make_price_payload_reads_latest_ws_price(tmp_path: Path) -> None:
