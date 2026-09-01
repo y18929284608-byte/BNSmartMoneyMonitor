@@ -22,30 +22,30 @@ const historyTemplate = document.getElementById("history-card-template");
 let autoRefreshTimer = null;
 
 const latestColumns = [
-  ["ts_utc", "Timestamp"],
-  ["symbol", "Symbol"],
-  ["ws_last_price", "WS Last Price"],
-  ["trader_long_qty", "Trader Long Qty"],
-  ["trader_short_qty", "Trader Short Qty"],
-  ["whale_long_qty", "Whale Long Qty"],
-  ["whale_short_qty", "Whale Short Qty"],
-  ["P_whale_position_long_short_ratio", "P Whale Pos L/S"],
-  ["A_whale_account_long_short_ratio", "A Whale Acct L/S"],
-  ["G_market_account_long_short_ratio", "G Market Acct L/S"],
-  ["C_whale_capital_concentration", "C Concentration"],
-  ["SMR_smart_money_ratio", "SMR"],
-  ["SMFlow_whale_net_qty_delta", "SMFlow Qty"],
-  ["SMFlow_whale_net_qty_flow_rate", "SMFlow Rate"],
-  ["market_long_short_ratio", "Market L/S"],
-  ["trader_long_qty_change_rate", "Trader Long d%"],
-  ["whale_long_qty_change_rate", "Whale Long d%"],
+  ["ts_utc", "时间桶"],
+  ["symbol", "交易对"],
+  ["ws_last_price", "WS 最新价"],
+  ["trader_long_qty", "全市场多头持仓"],
+  ["trader_short_qty", "全市场空头持仓"],
+  ["whale_long_qty", "大户多头持仓"],
+  ["whale_short_qty", "大户空头持仓"],
+  ["P_whale_position_long_short_ratio", "P 大户持仓多空比"],
+  ["A_whale_account_long_short_ratio", "A 大户账户多空比"],
+  ["G_market_account_long_short_ratio", "G 全市场账户多空比"],
+  ["C_whale_capital_concentration", "C 大户资金集中度"],
+  ["SMR_smart_money_ratio", "SMR 聪明钱多空比"],
+  ["SMFlow_whale_net_qty_delta", "SMFlow 净持仓变化"],
+  ["SMFlow_whale_net_qty_flow_rate", "SMFlow 净流向率"],
+  ["market_long_short_ratio", "全市场持仓多空比"],
+  ["trader_long_qty_change_rate", "全市场多头变化率"],
+  ["whale_long_qty_change_rate", "大户多头变化率"],
 ];
 
 const seriesConfig = [
-  ["trader_long_qty", "#0f766e", "Trader Long Qty"],
-  ["trader_short_qty", "#a61b46", "Trader Short Qty"],
-  ["whale_long_qty", "#d46b2c", "Whale Long Qty"],
-  ["whale_short_qty", "#5b4abf", "Whale Short Qty"],
+  ["trader_long_qty", "#0f766e", "全市场多头持仓"],
+  ["trader_short_qty", "#a61b46", "全市场空头持仓"],
+  ["whale_long_qty", "#d46b2c", "大户多头持仓"],
+  ["whale_short_qty", "#5b4abf", "大户空头持仓"],
 ];
 
 function formatNumber(value) {
@@ -127,7 +127,7 @@ function renderLatest(rows) {
 
 function renderHistory(rows, symbol) {
   historyGrid.innerHTML = "";
-  historyTitle.textContent = symbol ? `${symbol} 历史聚合快照` : "输入 symbol 后查看按时间桶聚合的 trader / whale 多空 qty、变化率与多空比。";
+  historyTitle.textContent = symbol ? `${symbol} 历史聚合快照` : "输入交易对后查看按时间桶聚合的全市场/大户多空持仓、账户比、变化率与资金集中度。";
 
   if (!rows.length) {
     const empty = document.createElement("p");
@@ -140,7 +140,7 @@ function renderHistory(rows, symbol) {
     const fragment = historyTemplate.content.cloneNode(true);
     const article = fragment.querySelector(".history-card");
     fragment.querySelector(".timestamp").textContent = formatTimestamp(row.ts_utc);
-    fragment.querySelector(".ratio-chip").textContent = `Market L/S ${formatNumber(row.market_long_short_ratio)}`;
+    fragment.querySelector(".ratio-chip").textContent = `全市场持仓多空比 ${formatNumber(row.market_long_short_ratio)}`;
     fragment.querySelector(".trader-long-position").textContent = formatNumber(row.trader_long_qty);
     fragment.querySelector(".trader-short-position").textContent = formatNumber(row.trader_short_qty);
     fragment.querySelector(".trader-ratio").textContent = formatNumber(row.trader_long_short_ratio);
@@ -159,7 +159,7 @@ function renderHistory(rows, symbol) {
 }
 
 function renderChart(rows, symbol) {
-  chartTitle.textContent = symbol ? `${symbol} 多空 Qty 时间序列` : "点击表格行或输入 symbol 以加载 qty 曲线。";
+  chartTitle.textContent = symbol ? `${symbol} 多空持仓时间序列` : "点击表格行或输入交易对以加载持仓曲线。";
   historyChart.innerHTML = "";
 
   if (!rows.length) {

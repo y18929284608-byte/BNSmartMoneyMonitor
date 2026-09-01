@@ -35,49 +35,49 @@
       <main class="dashboard">
         <section class="panel controls">
           <div class="field">
-            <label for="symbol-input">Symbol</label>
+            <label for="symbol-input">交易对</label>
             <input id="symbol-input" type="text" placeholder="BTCUSDT" />
           </div>
           <div class="field">
-            <label for="sort-field">Sort By</label>
+            <label for="sort-field">排序指标</label>
             <select id="sort-field">
-              <option value="symbol">Symbol</option>
-              <option value="ws_last_price">WS Last Price</option>
-              <option value="trader_long_qty">Trader Long Qty</option>
-              <option value="trader_short_qty">Trader Short Qty</option>
-              <option value="whale_long_qty">Whale Long Qty</option>
-              <option value="whale_short_qty">Whale Short Qty</option>
-              <option value="P_whale_position_long_short_ratio">P Whale Position L/S</option>
-              <option value="A_whale_account_long_short_ratio">A Whale Account L/S</option>
-              <option value="G_market_account_long_short_ratio">G Market Account L/S</option>
-              <option value="C_whale_capital_concentration">C Concentration</option>
-              <option value="SMR_smart_money_ratio">SMR</option>
-              <option value="SMFlow_whale_net_qty_delta">SMFlow Qty</option>
-              <option value="SMFlow_whale_net_qty_flow_rate">SMFlow Rate</option>
-              <option value="market_long_short_ratio">Market Long/Short Ratio</option>
-              <option value="trader_long_qty_change_rate">Trader Long Change</option>
-              <option value="whale_long_qty_change_rate">Whale Long Change</option>
+              <option value="symbol">交易对</option>
+              <option value="ws_last_price">WS 最新价</option>
+              <option value="trader_long_qty">全市场多头持仓</option>
+              <option value="trader_short_qty">全市场空头持仓</option>
+              <option value="whale_long_qty">大户多头持仓</option>
+              <option value="whale_short_qty">大户空头持仓</option>
+              <option value="P_whale_position_long_short_ratio">P 大户持仓多空比</option>
+              <option value="A_whale_account_long_short_ratio">A 大户账户多空比</option>
+              <option value="G_market_account_long_short_ratio">G 全市场账户多空比</option>
+              <option value="C_whale_capital_concentration">C 大户资金集中度</option>
+              <option value="SMR_smart_money_ratio">SMR 聪明钱多空比</option>
+              <option value="SMFlow_whale_net_qty_delta">SMFlow 净持仓变化</option>
+              <option value="SMFlow_whale_net_qty_flow_rate">SMFlow 净流向率</option>
+              <option value="market_long_short_ratio">全市场持仓多空比</option>
+              <option value="trader_long_qty_change_rate">全市场多头变化率</option>
+              <option value="whale_long_qty_change_rate">大户多头变化率</option>
             </select>
           </div>
           <div class="field">
-            <label for="sort-order">Sort Order</label>
+            <label for="sort-order">排序方向</label>
             <select id="sort-order">
-              <option value="asc">ASC</option>
-              <option value="desc" selected>DESC</option>
+              <option value="asc">升序</option>
+              <option value="desc" selected>降序</option>
             </select>
           </div>
           <div class="field">
-            <label for="min-position-input">Min Position Qty</label>
+            <label for="min-position-input">最小持仓量</label>
             <input id="min-position-input" type="number" min="0" step="1000" placeholder="0" />
           </div>
           <div class="field">
-            <label for="limit-input">Limit</label>
+            <label for="limit-input">显示数量</label>
             <input id="limit-input" type="number" min="1" max="500" value="30" />
           </div>
           <div class="field inline-field">
             <label class="checkbox-row">
               <input id="auto-refresh-toggle" type="checkbox" checked />
-              <span>Auto Refresh</span>
+              <span>自动刷新</span>
             </label>
             <select id="refresh-interval">
               <option value="15000">15s</option>
@@ -98,7 +98,7 @@
         <section class="panel table-panel">
           <div class="panel-header">
             <h2>最新快照透视</h2>
-            <p>按 symbol 聚合 trader / whale 多空 qty、变化率与多空比。</p>
+            <p>按交易对聚合全市场/大户多空持仓、账户比、变化率与资金集中度。</p>
           </div>
           <div class="table-wrap">
             <table id="latest-table">
@@ -110,14 +110,14 @@
 
         <section class="panel chart-panel">
           <div class="panel-header">
-            <h2>Symbol Qty 时间序列</h2>
-            <p id="chart-title">点击表格行或输入 symbol 以加载 qty 曲线。</p>
+            <h2>交易对持仓时间序列</h2>
+            <p id="chart-title">点击表格行或输入交易对以加载持仓曲线。</p>
           </div>
           <div class="chart-legend">
-            <span class="legend-item trader-long">Trader Long</span>
-            <span class="legend-item trader-short">Trader Short</span>
-            <span class="legend-item whale-long">Whale Long</span>
-            <span class="legend-item whale-short">Whale Short</span>
+            <span class="legend-item trader-long">全市场多头</span>
+            <span class="legend-item trader-short">全市场空头</span>
+            <span class="legend-item whale-long">大户多头</span>
+            <span class="legend-item whale-short">大户空头</span>
           </div>
           <div class="chart-frame">
             <svg id="history-chart" viewBox="0 0 960 320" preserveAspectRatio="xMidYMid meet"></svg>
@@ -126,8 +126,8 @@
 
         <section class="panel history-panel wide-panel">
           <div class="panel-header">
-            <h2>Symbol 历史</h2>
-            <p id="history-title">输入 symbol 后查看按时间桶聚合的 trader / whale 多空 qty、变化率与多空比。</p>
+            <h2>交易对历史</h2>
+            <p id="history-title">输入交易对后查看按时间桶聚合的全市场/大户多空持仓、账户比、变化率与资金集中度。</p>
           </div>
           <div class="history-grid" id="history-grid"></div>
         </section>
@@ -143,59 +143,59 @@
         <div class="history-card-body">
           <div class="history-row">
             <div class="metric">
-              <span>Trader Long</span>
-              <small>Qty</small>
+              <span>全市场多头</span>
+              <small>持仓</small>
               <strong class="trader-long-position"></strong>
             </div>
             <div class="metric">
-              <span>Trader Short</span>
-              <small>Qty</small>
+              <span>全市场空头</span>
+              <small>持仓</small>
               <strong class="trader-short-position"></strong>
             </div>
             <div class="metric">
-              <span>G Market A L/S</span>
+              <span>G 全市场账户比</span>
               <strong class="market-account-ratio"></strong>
             </div>
             <div class="metric">
-              <span>Trader Long d%</span>
+              <span>全市场多头变化</span>
               <strong class="trader-change"></strong>
             </div>
           </div>
           <div class="history-row">
             <div class="metric">
-              <span>Whale Long</span>
-              <small>Qty</small>
+              <span>大户多头</span>
+              <small>持仓</small>
               <strong class="whale-long-position"></strong>
             </div>
             <div class="metric">
-              <span>Whale Short</span>
-              <small>Qty</small>
+              <span>大户空头</span>
+              <small>持仓</small>
               <strong class="whale-short-position"></strong>
             </div>
             <div class="metric">
-              <span>P Whale L/S</span>
+              <span>P 大户持仓比</span>
               <strong class="whale-ratio"></strong>
             </div>
             <div class="metric">
-              <span>A Whale A L/S</span>
+              <span>A 大户账户比</span>
               <strong class="whale-account-ratio"></strong>
             </div>
           </div>
           <div class="history-row">
             <div class="metric">
-              <span>Trader Qty L/S</span>
+              <span>全市场持仓比</span>
               <strong class="trader-ratio"></strong>
             </div>
             <div class="metric">
-              <span>C Concentration</span>
+              <span>C 资金集中度</span>
               <strong class="whale-concentration"></strong>
             </div>
             <div class="metric">
-              <span>SMFlow</span>
+              <span>SMFlow 净流向</span>
               <strong class="smart-money-flow"></strong>
             </div>
             <div class="metric">
-              <span>Whale Long d%</span>
+              <span>大户多头变化</span>
               <strong class="whale-change"></strong>
             </div>
           </div>
